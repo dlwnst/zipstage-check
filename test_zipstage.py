@@ -140,6 +140,23 @@ class MemberTests(unittest.TestCase):
 
 
 class DuplicateTests(unittest.TestCase):
+    def test_small_repeated_payload_is_read_once_per_member(self):
+        entries = [(str(i), b"alias") for i in range(12)]
+        with (
+            make_zip(entries) as archive,
+            patch.object(archive, "open", wraps=archive.open) as opened,
+        ):
+            self.assertEqual(z.duplicates(archive), oracle(entries))
+            self.assertEqual(opened.call_count, len(entries))
+
+    def test_large_bucket_uses_streams_for_exact_comparison(self):
+        prefix = b"0" * z.BLOCK
+        entries = [(str(i), prefix + tail) for i, tail in enumerate([b"a", b"b", b"a", b"b"])]
+        with make_zip(entries) as archive, patch.object(archive, "read") as read:
+            with patch.object(z, "candidates", return_value=[archive.infolist()]):
+                self.assertEqual(z.duplicates(archive), oracle(entries))
+            read.assert_not_called()
+
     def test_same_size_different_metadata_no_payload_reads(self):
         entries = [("a", b"abc"), ("b", b"zxy"), ("c", b"unique size")]
         with make_zip(entries) as archive, patch.object(archive, "open") as opened:

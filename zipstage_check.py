@@ -133,7 +133,15 @@ def candidates(files: list[zipfile.ZipInfo]) -> Iterable[list[zipfile.ZipInfo]]:
 
 
 def partition(archive: zipfile.ZipFile, items: list[zipfile.ZipInfo]) -> list[list]:
-    """Compare each candidate with one representative of each distinct payload."""
+    """Read small groups once. Stream larger comparisons in bounded chunks."""
+    # A group of two needs no rereads. For larger groups, limit the total
+    # uncompressed bytes held as dictionary keys, even when all values differ.
+    if len(items) > 2 and sum(item.file_size for item in items) <= BLOCK:
+        by_contents = defaultdict(list)
+        for item in items:
+            by_contents[archive.read(item)].append(item)
+        return list(by_contents.values())
+
     groups = []
     for item in items:
         for group in groups:
