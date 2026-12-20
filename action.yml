@@ -1,0 +1,25 @@
+name: Zipstage release check
+description: Compare a ZIP release against the exact staging tree on the runner
+inputs:
+  archive:
+    description: Path to the release ZIP
+    required: true
+  stage:
+    description: Directory with the expected files
+    required: true
+  prefix:
+    description: Wrapper directory required inside the ZIP
+    default: ""
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Compare the ZIP with the staged files
+      shell: bash
+      env:
+        ARCHIVE: ${{ inputs.archive }}
+        STAGE: ${{ inputs.stage }}
+        PREFIX: ${{ inputs.prefix }}
+      run: |
+        test -n "$ARCHIVE" && test -n "$STAGE" || exit 2
+        python -I "$GITHUB_ACTION_PATH/zipstage_check.py" verify --prefix="$PREFIX" -- "$ARCHIVE" "$STAGE"

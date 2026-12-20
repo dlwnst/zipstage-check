@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest -v
+      - run: python demo.py
+      - run: python package.py
+      - run: python dist/zipstage-check-0.1.0.pyz --version
+      - name: Prepare a fixture with spaces in paths
+        run: |
+          python -c "from pathlib import Path; from shutil import make_archive; s=Path('sample tree'); s.mkdir(); (s/'test.txt').write_bytes(b'zipstage'); make_archive('sample build', 'zip', s)"
+      - uses: ./
+        with:
+          archive: sample build.zip
+          stage: sample tree
