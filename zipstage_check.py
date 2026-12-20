@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import lzma
 import stat
@@ -124,25 +123,25 @@ def verify(archive: zipfile.ZipFile, stage: Path, prefix: str = "") -> dict:
     }
 
 
-def candidates(archive: zipfile.ZipFile, files: list[zipfile.ZipInfo]) -> Iterable[list]:
-    """Only hash files with at least one other entry of the same length."""
-    by_size = defaultdict(list)
+def candidates(files: list[zipfile.ZipInfo]) -> Iterable[list[zipfile.ZipInfo]]:
+    """Group by existing metadata. A matching key still needs a byte comparison."""
+    buckets = defaultdict(list)
     for item in files:
         if item.file_size:
-            by_size[item.file_size].append(item)
-    for same_size in by_size.values():
-        if len(same_size) < 2:
-            continue
-        by_digest = defaultdict(list)
-        for item in same_size:
-            with archive.open(item) as fp:
-                digest = hashlib.file_digest(fp, "sha256").digest()
-            by_digest[digest].append(item)
-        yield from (group for group in by_digest.values() if len(group) > 1)
+            buckets[item.file_size, item.CRC].append(item)
+    yield from (group for group in buckets.values() if len(group) > 1)
 
 
 def partition(archive: zipfile.ZipFile, items: list[zipfile.ZipInfo]) -> list[list]:
-    """Compare each candidate with one representative of each distinct payload."""
+    """Read small groups once. Stream larger comparisons in bounded chunks."""
+    # A group of two needs no rereads. For larger groups, limit the total
+    # uncompressed bytes held as dictionary keys, even when all values differ.
+    if len(items) > 2 and sum(item.file_size for item in items) <= BLOCK:
+        by_contents = defaultdict(list)
+        for item in items:
+            by_contents[archive.read(item)].append(item)
+        return list(by_contents.values())
+
     groups = []
     for item in items:
         for group in groups:
@@ -160,7 +159,7 @@ def duplicates(archive: zipfile.ZipFile) -> dict:
     files = members(archive)
     groups = []
     excess = 0
-    for bucket in candidates(archive, files):
+    for bucket in candidates(files):
         for group in partition(archive, bucket):
             if len(group) > 1:
                 groups.append(sorted(item.filename for item in group))

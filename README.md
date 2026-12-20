@@ -2,7 +2,7 @@
 
 Check the ZIP you are about to ship. Find a missing license, an extra debug file, a stale asset with the right size, or multiple copies of the same payload. Runs locally on Python 3.11+ with the standard library.
 
-[한국어 안내](README.ko.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[한국어 안내](README.ko.md) · [Benchmarks and raw data](benchmarks/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 ### Try it
 
@@ -37,6 +37,12 @@ Add `--json` to either command for stable, sorted paths. An example from the dem
 ```
 
 Redundant bytes are **uncompressed**. Some copies are intentional, such as time zone aliases. Review paths before changing a build. Neither command writes to the archive or the staging tree.
+
+### How duplicate detection works
+
+The scanner filters by file size and the CRC recorded in the ZIP, then confirms candidates by comparing actual bytes. Small groups are read once. Large groups use streaming comparisons.
+
+On five public wheels, the scanner opened 894 member streams, down from 4,023 in the original size-and-digest implementation. Median scan time for all five fell from **109.12 to 38.38 ms** on CPython 3.11.9 on Windows. All 270 groups matched a separate full read. Performance varies by archive. [See the measurements, tradeoffs and reproduction steps](benchmarks/README.md).
 
 ### Use in CI
 
