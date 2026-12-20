@@ -8,6 +8,7 @@ import unittest
 import warnings
 from collections import defaultdict
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 import zipstage_check as z
@@ -139,6 +140,20 @@ class MemberTests(unittest.TestCase):
 
 
 class DuplicateTests(unittest.TestCase):
+    def test_same_size_different_metadata_no_payload_reads(self):
+        entries = [("a", b"abc"), ("b", b"zxy"), ("c", b"unique size")]
+        with make_zip(entries) as archive, patch.object(archive, "open") as opened:
+            self.assertEqual(z.duplicates(archive), oracle(entries))
+            opened.assert_not_called()
+
+    def test_force_coarse_candidates_and_compare_all_bytes(self):
+        entries = [("k", b"cat"), ("j", b"dog"), ("q", b"cat"), ("w", b"dog")]
+        with (
+            make_zip(entries) as archive,
+            patch.object(z, "candidates", return_value=[archive.infolist()]),
+        ):
+            self.assertEqual(z.duplicates(archive), oracle(entries))
+
     def test_empty_members_are_not_duplicates(self):
         with make_zip([("a", b""), ("b", b""), ("docs/", b"")]) as archive:
             self.assertEqual(
