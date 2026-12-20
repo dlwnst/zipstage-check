@@ -49,7 +49,7 @@ On five public wheels, the scanner opened 894 member streams, down from 4,023 in
 After your build step, the composite action can verify a ZIP. It expects Python 3.11+ on PATH. It uses no repository token.
 
 ```yaml
-- uses: dlwnst/zipstage-check@v0.1.0
+- uses: plumspace/zipstage-check@v0.1.0
   with:
     archive: release.zip
     stage: dist
@@ -62,4 +62,4 @@ Use these checks on your own builds. They inspect the regular files visible to P
 
 Duplicate discovery assumes accurate ZIP metadata. It may skip payloads or stop reading after a mismatch. It does not certify the integrity of an archive. The tool imposes no CPU or decompression quota. Keep both inputs stable during comparison.
 
-Maintained by [@dlwnst](https://github.com/dlwnst). Report reproducible cases in [Issues](https://github.com/dlwnst/zipstage-check/issues).
+Maintained by [@plumspace](https://github.com/plumspace). Report reproducible cases in [Issues](https://github.com/plumspace/zipstage-check/issues).

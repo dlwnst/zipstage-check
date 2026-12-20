@@ -13,8 +13,8 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/dlwnst/zipstage-check"
-Issues = "https://github.com/dlwnst/zipstage-check/issues"
+Repository = "https://github.com/plumspace/zipstage-check"
+Issues = "https://github.com/plumspace/zipstage-check/issues"
 
 [project.scripts]
 zipstage-check = "zipstage_check:main"
